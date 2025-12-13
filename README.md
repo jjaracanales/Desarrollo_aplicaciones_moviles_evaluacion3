@@ -1,5 +1,10 @@
 # 📱 TODO List - Aplicación Móvil con Backend
 
+![Status](https://img.shields.io/badge/Status-Completed-success)
+![Expo](https://img.shields.io/badge/Expo-SDK%2052-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)
+![React Native](https://img.shields.io/badge/React%20Native-0.76-61DAFB)
+
 **Evaluación 3 - Desarrollo de Aplicaciones Móviles**  
 Instituto Profesional San Sebastián
 
@@ -8,6 +13,24 @@ Instituto Profesional San Sebastián
 - **José Antonio Jara Canales** - jose.jara.canales@estudiante.ipss.cl  
 - **Raúl Veloso Ortiz** - raul.veloso.ortiz@estudiante.ipss.cl
 - **Adolfo Campos Gómez** - Adolfo.campos.gomez@estudiante.ipss.cl
+
+---
+
+## 📑 Tabla de Contenidos
+
+- [Cambios Evaluación 3](#-cambios-evaluación-3-backend-integration)
+- [Características del Diseño](#-características-del-diseño)
+- [Funcionalidades Implementadas](#-funcionalidades-implementadas)
+- [Tecnologías Utilizadas](#️-tecnologías-utilizadas)
+- [Arquitectura del Sistema](#️-arquitectura-del-sistema)
+- [Estructura del Proyecto](#-estructura-del-proyecto)
+- [Instalación y Ejecución](#-instalación-y-ejecución)
+- [Testing de la Aplicación](#-testing-de-la-aplicación)
+- [Solución de Problemas](#-solución-de-problemas-comunes)
+- [Evaluación 3 - Criterios Cumplidos](#-evaluación-3---criterios-cumplidos)
+- [Uso de Inteligencia Artificial](#-uso-de-inteligencia-artificial)
+- [Roadmap Futuro](#-mejoras-futuras)
+- [Roles del Equipo](#-roles-del-equipo)
 
 
 ---
@@ -128,7 +151,34 @@ Esta aplicación presenta un **diseño oscuro profesional** con:
 
 ---
 
-## 📁 Estructura del Proyecto
+## 🏗️ Arquitectura del Sistema
+
+```mermaid
+graph TD
+    A[📱 Mobile App<br/>React Native + Expo] -->|JWT Token| B[🌐 API REST<br/>todo-list.dobleb.cl]
+    B -->|CRUD Operations| C[(💾 Database)]
+    A -->|POST Multipart| D[� Image Upload]
+    D -->|Store| E[☁️ Cloudflare R2]
+    E -->|Public URL| A
+    A -->|AsyncStorage| F[🔐 Token Persistence]
+    B -->|Validate| F
+    
+    style A fill:#3B82F6,stroke:#60A5FA,color:#fff
+    style B fill:#10B981,stroke:#34D399,color:#fff
+    style C fill:#8B5CF6,stroke:#A78BFA,color:#fff
+    style E fill:#F59E0B,stroke:#FBBF24,color:#fff
+```
+
+### Flujo de Datos
+
+1. **Autenticación**: Usuario inicia sesión → Backend valida → Retorna JWT → Se guarda en AsyncStorage
+2. **Operaciones CRUD**: App envía request con token → Backend valida → Ejecuta operación → Retorna respuesta
+3. **Subida de Imágenes**: Usuario captura foto → Se convierte a base64 → POST a `/images` → Cloudflare R2 almacena → Retorna URL pública
+4. **Persistencia**: Solo el token JWT se guarda localmente, todas las tareas están en el servidor
+
+---
+
+## �📁 Estructura del Proyecto
 
 ```
 TodoList/
@@ -165,10 +215,10 @@ Puedes crear usuarios nuevos o usar credenciales de prueba:
 
 | Acción     | Email                                              | Contraseña |
 |------------|----------------------------------------------------|------------|
-| Registrar  | cualquier_email@ejemplo.com                        | mínimo 4 caracteres |
-| JOSE       | jose.jara.canales@estudiante.ipss.cl              | 1234       |
-| RAUL       | raul.veloso.ortiz@estudiante.ipss.cl              | 1234       |
-| ADOLFO     | Adolfo.campos.gomez@estudiante.ipss.cl            | 1234       |
+| Registrar  | cualquier_email@ejemplo.com                        | mínimo 6 caracteres |
+| JOSE       | jose.jara.canales@estudiante.ipss.cl              | 123456     |
+| RAUL       | raul.veloso.ortiz@estudiante.ipss.cl              | 123456     |
+| ADOLFO     | Adolfo.campos.gomez@estudiante.ipss.cl            | 123456     |
 
 ---
 
@@ -185,8 +235,8 @@ Puedes crear usuarios nuevos o usar credenciales de prueba:
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/jjaracanales/Desarrollo_aplicaciones_moviles_evaluacion2.git
-cd Desarrollo_aplicaciones_moviles_evaluacion2
+git clone https://github.com/jjaracanales/Desarrollo_aplicaciones_moviles_evaluacion3.git
+cd Desarrollo_aplicaciones_moviles_evaluacion3
 
 # 2. Instalar dependencias
 npm install --legacy-peer-deps
@@ -308,6 +358,71 @@ La aplicación presenta:
 11. ✅ Manejo de errores HTTP (401, 400, 500)
 12. ✅ Cierre de sesión y limpieza de token
 
+### Testing de API con cURL
+
+Puedes probar los endpoints directamente:
+
+```bash
+# Login
+curl -X POST https://todo-list.dobleb.cl/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"jose.jara.canales@estudiante.ipss.cl","password":"123456"}'
+
+# Listar tareas (reemplaza TOKEN con el token recibido)
+curl -X GET https://todo-list.dobleb.cl/todos \
+  -H "Authorization: Bearer TOKEN"
+
+# Crear tarea
+curl -X POST https://todo-list.dobleb.cl/todos \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Mi tarea","description":"Descripción de prueba"}'
+```
+
+---
+
+## ❗ Solución de Problemas Comunes
+
+### Error: "Token inválido o expirado"
+**Solución**: 
+- Cerrar sesión desde la app
+- Volver a iniciar sesión con credenciales válidas
+- El token se regenerará automáticamente
+
+### Error: "Cannot connect to server" / "Network request failed"
+**Solución**:
+- Verificar conexión a Internet del dispositivo
+- Asegurar que el archivo `.env` tenga: `EXPO_PUBLIC_API_URL=https://todo-list.dobleb.cl`
+- Reiniciar el servidor de desarrollo con `npm start`
+
+### Imágenes no se cargan o no se pueden seleccionar
+**Solución**:
+- Verificar permisos de cámara y galería en la configuración del dispositivo
+- Asegurar que la app pidió permisos (debe mostrar diálogo al primer uso)
+- Verificar que la imagen sea menor a 5MB
+- Formatos soportados: JPEG, PNG, WebP, GIF
+
+### App se cierra al abrir la cámara (Android)
+**Solución**:
+- Verificar que tienes los permisos en `app.json`:
+  ```json
+  "android": {
+    "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE", "ACCESS_FINE_LOCATION"]
+  }
+  ```
+
+### Ubicación no se captura
+**Solución**:
+- Habilitar GPS/ubicación en el dispositivo
+- Otorgar permisos de ubicación a Expo Go
+- En iOS: Configuración → Expo Go → Ubicación → "Mientras se usa"
+- En Android: Configuración → Apps → Expo Go → Permisos → Ubicación
+
+### Las tareas no se actualizan después de crear/editar
+**Solución**:
+- Deslizar hacia abajo para activar "Pull to Refresh"
+- Verificar que el backend respondió exitosamente (200 OK)
+- Revisar consola de desarrollo para errores
 
 ---
 
@@ -340,12 +455,39 @@ La aplicación presenta:
 - **Documentación**: Comentarios JSDoc en funciones complejas
 - **Refactorización**: Mejoras en estructura de componentes
 
-### ChatGPT/Claude (Asistente)
+### ChatGPT/Claude/Gemini (Asistentes)
 - **Migración a backend**: Consultas sobre integración de API REST
 - **Manejo de errores**: Patrones de try-catch y mensajes de error
 - **Conversión base64**: Implementación de envío de imágenes
 - **TypeScript interfaces**: Definición de tipos para API responses
 - **Documentación**: Estructura y contenido del README
+
+### ¿Qué aprendimos usando IA?
+
+1. **Migración de AsyncStorage → API REST**
+   - Cómo transformar un sistema de persistencia local a un backend completo
+   - Diferencias entre guardar datos localmente vs. en servidor
+   - Cuándo usar cada enfoque (token local, datos en servidor)
+
+2. **Autenticación JWT**
+   - Implementación de tokens Bearer en headers HTTP
+   - Almacenamiento seguro de tokens con AsyncStorage
+   - Ciclo de vida de un token (login, uso, expiración, logout)
+
+3. **Manejo de FormData para Imágenes**
+   - Conversión de imágenes a base64 con FileSystem
+   - Envío de datos multipart/form-data
+   - Diferencia entre JSON y FormData en peticiones HTTP
+
+4. **TypeScript Avanzado**
+   - Tipos genéricos para respuestas de API
+   - Interfaces para modelos de datos del backend
+   - Type safety en servicios asíncronos
+
+5. **Arquitectura de Servicios**
+   - Separación de lógica de negocio en servicios reutilizables
+   - Centralización de llamadas API en `apiService.ts`
+   - Manejo consistente de errores HTTP
 
 ### Declaración
 El equipo utilizó herramientas de IA como **asistentes de desarrollo**, pero:
@@ -354,6 +496,22 @@ El equipo utilizó herramientas de IA como **asistentes de desarrollo**, pero:
 - ✅ El **diseño UI/UX** es original del equipo
 - ✅ La **lógica de negocio** fue implementada por los integrantes
 - ✅ Las **pruebas y debugging** fueron realizadas manualmente
+
+---
+
+## 🚧 Mejoras Futuras
+
+### Funcionalidades Planeadas
+- [ ] **Notificaciones Push**: Recordatorios para tareas pendientes
+- [ ] **Modo Offline**: Cache local con sincronización automática al recuperar conexión
+- [ ] **Compartir Tareas**: Colaboración entre usuarios en tareas compartidas
+- [ ] **Categorías y Etiquetas**: Organización avanzada con tags personalizados
+- [ ] **Vista de Mapa**: Visualización de todas las tareas en un mapa interactivo
+- [ ] **Búsqueda Avanzada**: Filtros por fecha, ubicación, categoría
+- [ ] **Estadísticas**: Gráficos de productividad y análisis de tareas
+- [ ] **Tema Claro**: Opción de cambiar entre tema oscuro y claro
+- [ ] **Recordatorios**: Alarmas configurables para tareas importantes
+- [ ] **Exportar Datos**: Backup de tareas en formato JSON/CSV
 
 ---
 
